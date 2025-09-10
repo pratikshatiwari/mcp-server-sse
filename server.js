@@ -28,6 +28,8 @@ app.post("/messages", async (req, res) => {
   await transport.handlePostMessage(req, res);
 });
 
-app.listen(3001, () => {
-  console.log("✅ MCP SSE server running on http://localhost:3001/sse");
+// 🔑 Azure assigns $PORT dynamically
+const port = process.env.PORT || 8080;
+app.listen(port, "0.0.0.0", () => {
+  console.log(`✅ MCP SSE server running on http://0.0.0.0:${port}/sse`);
 });
