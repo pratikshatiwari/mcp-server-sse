@@ -2,7 +2,7 @@ trigger:
 - main   # run pipeline on push to main branch
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'windows-latest'
 
 variables:
   NODE_VERSION: '20.x'

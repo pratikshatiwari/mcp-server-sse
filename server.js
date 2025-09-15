@@ -4,7 +4,12 @@ import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import express from "express";
 import { registerMigrateRepoTool } from "./tools/migrateRepo.js";
 import { registerMigratePRTool } from "./tools/migratePR.js";
+//import { get_ado_repo } from "./tools/AdoTools.js";
+import "dotenv/config";
+
+
 // Initialize server
+
 const server = new McpServer({
   name: "ADO to GitHub Migration SSE Server",
   version: "1.0.0",
@@ -13,6 +18,7 @@ const server = new McpServer({
 // Register migration tool
 registerMigrateRepoTool(server);
 registerMigratePRTool(server);
+// get_ado_repo(server);
 
 const app = express();
 let transport;
@@ -28,6 +34,8 @@ app.post("/messages", async (req, res) => {
   await transport.handlePostMessage(req, res);
 });
 
-app.listen(3001, () => {
-  console.log("✅ MCP SSE server running on http://localhost:3001/sse");
-});
+// Use PORT from environment (Azure injects PORT=8080)
+const port = process.env.PORT || 8080;
+app.listen(port, "0.0.0.0", () => {
+  console.log(`✅ MCP SSE server running on http://0.0.0.0:${port}/sse`);
+}); 
