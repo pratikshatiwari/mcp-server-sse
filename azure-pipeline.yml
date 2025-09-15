@@ -1,45 +1,19 @@
 trigger:
-- main   # run pipeline on push to main branch
+- main
 
 pool:
-  vmImage: 'ubuntu-latest'   # ✅ switched to Linux agent
+  vmImage: 'ubuntu-latest'
 
 variables:
-  NODE_VERSION: '20.x'
+  imageName: 'mcp-server'
 
 steps:
-# ✅ Install pwsh (PowerShell Core)
-- script: |
-    sudo apt-get update
-    sudo apt-get install -y powershell
-    pwsh --version
-  displayName: 'Install PowerShell Core (pwsh)'
-
-# Install Node.js
-- task: UseNode@1
+- task: Docker@2
   inputs:
-    version: $(NODE_VERSION)
-
-# Install dependencies
-- script: npm install
-  displayName: 'Install dependencies'
-
-# Build (if needed)
-- script: npm run build
-  displayName: 'Build app'
-
-# Archive for deployment
-- task: ArchiveFiles@2
-  inputs:
-    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
-    includeRootFolder: false
-    archiveType: 'zip'
-    archiveFile: '$(Build.ArtifactStagingDirectory)/mcp.zip'
-    replaceExistingArchive: true
-
-# Publish artifact
-- task: PublishBuildArtifacts@1
-  inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-    ArtifactName: 'drop'
-    publishLocation: 'Container'
+    containerRegistry: 'Docker-Registry'
+    repository: '$(imageName)'
+    command: 'buildAndPush'
+    Dockerfile: '**/Dockerfile'
+    tags: |
+      $(Build.BuildId)
+      latest
