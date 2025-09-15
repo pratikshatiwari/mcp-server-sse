@@ -36,7 +36,7 @@ export function registerMigrateRepoTool(server) {
           });
         }
 
-        const scriptPath = path.resolve("./Migrate-Repo.ps1");
+        const scriptPath = path.resolve("./scripts/Migrate-Repo.ps1");
         const shell = getPowerShellCommand();
         const executionPolicy =
           shell.toLowerCase().includes("powershell") ? "-ExecutionPolicy Bypass" : "";
