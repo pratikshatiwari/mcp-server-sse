@@ -1,11 +1,12 @@
-#!/bin/bash
-set -euo pipefail
+#!/usr/bin/env bash
+set -e
+set -o pipefail
 
-# ------------------------------
+# --------------------------
 # Parameters
-# ------------------------------
+# --------------------------
 while [[ $# -gt 0 ]]; do
-  case "$1" in
+  case $1 in
     -AdoOrg) ADO_ORG="$2"; shift 2 ;;
     -AdoProject) ADO_PROJECT="$2"; shift 2 ;;
     -AdoRepo) ADO_REPO="$2"; shift 2 ;;
@@ -16,84 +17,81 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# ------------------------------
-# Check required environment variables
-# ------------------------------
-if [[ -z "${ADO_PAT:-}" ]]; then
+# --------------------------
+# Validate environment variables
+# --------------------------
+if [[ -z "$ADO_PAT" ]]; then
   echo "❌ Environment variable ADO_PAT is not set."
   exit 1
 fi
 
-if [[ -z "${GITHUB_PAT:-}" ]]; then
+if [[ -z "$GITHUB_PAT" ]]; then
   echo "❌ Environment variable GITHUB_PAT is not set."
   exit 1
 fi
 
-# ------------------------------
-# Build URLs
-# ------------------------------
+# --------------------------
+# URLs
+# --------------------------
 ADO_URL="https://dev.azure.com/$ADO_ORG/$ADO_PROJECT/_git/$ADO_REPO"
 GITHUB_URL="https://github.com/$GITHUB_OWNER/$GITHUB_REPO.git"
 
-# Authenticated URLs
-ADO_AUTH="${ADO_URL/https:\/\/}/$ADO_PAT@"
-GITHUB_AUTH="${GITHUB_URL/https:\/\/}/$GITHUB_PAT@"
+ADO_AUTH="${ADO_URL/https:\/\//https://$ADO_PAT@}"
+GITHUB_AUTH="${GITHUB_URL/https:\/\//https://$GITHUB_PAT@}"
 
 echo "=== Starting migration ==="
 echo "ADO URL: $ADO_URL"
 echo "GitHub URL: $GITHUB_URL"
 
-# ------------------------------
-# Prepare temp directory
-# ------------------------------
-TEMP_DIR="$PWD/temp-migration-$ADO_REPO"
+# --------------------------
+# Temp directory
+# --------------------------
+TEMP_DIR="./temp-migration-$ADO_REPO"
 if [[ -d "$TEMP_DIR" ]]; then
   rm -rf "$TEMP_DIR"
   echo "Removed existing temp directory"
 fi
 
-# ------------------------------
-# Clone from ADO (mirror)
-# ------------------------------
+# --------------------------
+# Clone from ADO
+# --------------------------
 echo "=== Cloning from ADO ==="
-git clone --mirror "https://$ADO_PAT@$ADO_URL" "$TEMP_DIR"
+git clone --mirror "$ADO_AUTH" "$TEMP_DIR"
 
-# ------------------------------
-# Ensure GitHub repository exists
-# ------------------------------
-GITHUB_HEADERS="Authorization: token $GITHUB_PAT"
-if ! curl -s -o /dev/null -H "$GITHUB_HEADERS" "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO"; then
+# --------------------------
+# Ensure GitHub repo exists
+# --------------------------
+REPO_EXISTS=$(curl -s -o /dev/null -w "%{http_code}" \
+  -H "Authorization: Bearer $GITHUB_PAT" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO")
+
+if [[ "$REPO_EXISTS" -ne 200 ]]; then
   echo "GitHub repo not found. Creating '$GITHUB_OWNER/$GITHUB_REPO'..."
-  
-  BODY=$(jq -n \
-    --arg name "$GITHUB_REPO" \
-    --arg desc "Migrated from Azure DevOps" \
-    --argjson private "${PUBLIC:-false}" \
-    '{name:$name, description:$desc, private:$private}')
-  
-  WHOAMI=$(curl -s -H "$GITHUB_HEADERS" https://api.github.com/user | jq -r '.login')
-  
-  if [[ "$WHOAMI" == "$GITHUB_OWNER" ]]; then
-    CREATE_URL="https://api.github.com/user/repos"
-  else
+  CREATE_URL="https://api.github.com/user/repos"
+  # Check if owner is org
+  LOGIN=$(curl -s -H "Authorization: Bearer $GITHUB_PAT" https://api.github.com/user | jq -r '.login')
+  if [[ "$LOGIN" != "$GITHUB_OWNER" ]]; then
     CREATE_URL="https://api.github.com/orgs/$GITHUB_OWNER/repos"
   fi
-  
-  curl -s -X POST -H "$GITHUB_HEADERS" -d "$BODY" "$CREATE_URL" > /dev/null
+  PRIVATE=true
+  if [[ "$PUBLIC" == true ]]; then
+    PRIVATE=false
+  fi
+  curl -s -X POST "$CREATE_URL" \
+    -H "Authorization: Bearer $GITHUB_PAT" \
+    -H "Accept: application/vnd.github+json" \
+    -d "{\"name\":\"$GITHUB_REPO\",\"description\":\"Migrated from Azure DevOps\",\"private\":$PRIVATE}"
   echo "Created GitHub repository '$GITHUB_OWNER/$GITHUB_REPO'."
 else
   echo "GitHub repository '$GITHUB_OWNER/$GITHUB_REPO' already exists."
 fi
 
-# ------------------------------
-# Configure GitHub remote and push
-# ------------------------------
-echo "=== Configuring GitHub remote ==="
+# --------------------------
+# Push to GitHub
+# --------------------------
 cd "$TEMP_DIR"
-if ! git remote set-url origin "https://$GITHUB_PAT@$GITHUB_URL" 2>/dev/null; then
-  git remote add origin "https://$GITHUB_PAT@$GITHUB_URL"
-fi
-
+git remote set-url origin "$GITHUB_AUTH" 2>/dev/null || git remote add origin "$GITHUB_AUTH"
 echo "=== Pushing to GitHub (mirror) ==="
 git push --mirror
 echo "=== Migration complete ==="
