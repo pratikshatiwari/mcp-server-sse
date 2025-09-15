@@ -7,7 +7,7 @@ function getPowerShellCommand() {
   try {
     return which.sync("pwsh"); // PowerShell Core
   } catch {
-    return "pwsh"; // Windows PowerShell fallback
+    return "powershell"; // Windows PowerShell fallback
   }
 }
 
