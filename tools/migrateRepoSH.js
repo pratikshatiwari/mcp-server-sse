@@ -2,7 +2,7 @@ import { z } from "zod";
 import { exec } from "child_process";
 import path from "path";
 
-export function registerMigrateRepoTool(server) {
+export function registerMigrateRepoToolsh(server) {
   server.tool(
     "migrate_repo_sh",
     {
