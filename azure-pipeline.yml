@@ -2,13 +2,19 @@ trigger:
 - main   # run pipeline on push to main branch
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'ubuntu-latest'   # ✅ switched to Linux agent
 
 variables:
   NODE_VERSION: '20.x'
-  PWSH_VERSION: '7.4.3'
 
 steps:
+# ✅ Install pwsh (PowerShell Core)
+- script: |
+    sudo apt-get update
+    sudo apt-get install -y powershell
+    pwsh --version
+  displayName: 'Install PowerShell Core (pwsh)'
+
 # Install Node.js
 - task: UseNode@1
   inputs:
@@ -18,28 +24,14 @@ steps:
 - script: npm install
   displayName: 'Install dependencies'
 
-# Build (if needed, else skip)
+# Build (if needed)
 - script: npm run build
   displayName: 'Build app'
-
-# Download PowerShell Core (pwsh) portable zip
-- powershell: |
-    Write-Host "Downloading PowerShell Core $(PWSH_VERSION)..."
-    Invoke-WebRequest -Uri "https://github.com/PowerShell/PowerShell/releases/download/v$(PWSH_VERSION)/PowerShell-$(PWSH_VERSION)-win-x64.zip" -OutFile pwsh.zip
-    Expand-Archive pwsh.zip -DestinationPath $(Build.SourcesDirectory)\pwsh -Force
-  displayName: 'Download PowerShell Core'
-
-# Copy pwsh + app into staging directory
-- powershell: |
-    Write-Host "Copying app and pwsh to artifact staging..."
-    Copy-Item -Recurse -Force "$(Build.SourcesDirectory)\pwsh" "$(Build.ArtifactStagingDirectory)\pwsh"
-    Copy-Item -Recurse -Force "$(Build.SourcesDirectory)\*" "$(Build.ArtifactStagingDirectory)"
-  displayName: 'Package app with pwsh'
 
 # Archive for deployment
 - task: ArchiveFiles@2
   inputs:
-    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)'
+    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
     includeRootFolder: false
     archiveType: 'zip'
     archiveFile: '$(Build.ArtifactStagingDirectory)/mcp.zip'
