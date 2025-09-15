@@ -19,6 +19,14 @@ steps:
 - script: npm run build
   displayName: 'Build app'
 
+
+- task: Bash@3
+  displayName: 'Convert shell script to LF using sed'
+  inputs:
+    targetType: 'inline'
+    script: sed -i 's/\r$//' ./scripts/migrate-repo.sh
+
+
 # Fix shell script for Linux
 - task: Bash@3
   displayName: 'Convert shell script to LF line endings'
