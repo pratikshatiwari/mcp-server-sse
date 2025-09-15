@@ -21,7 +21,7 @@ export function registerMigrateRepoToolsh(server) {
           });
         }
 
-        const scriptPath = path.resolve("./scripts/Migrate-Repo.sh");
+        const scriptPath = path.resolve("./scripts/migrate-repo.sh");
 
         // Use bash explicitly
         const cmd = `bash "${scriptPath}" -AdoOrg "${AdoOrg}" -AdoProject "${AdoProject}" -AdoRepo "${AdoRepo}" -GithubOwner "${GithubOwner}" -GithubRepo "${GithubRepo}" ${Public ? "-Public" : ""}`;
