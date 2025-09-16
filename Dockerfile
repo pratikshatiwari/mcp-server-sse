@@ -1,19 +1,28 @@
-FROM node:18-alpine
+# Start from Node.js LTS image
+FROM node:18-bullseye
 
-# Install required packages: bash, git, curl, PowerShell
-RUN apk add --no-cache bash git curl wget \
-    && wget https://github.com/PowerShell/PowerShell/releases/download/v7.4.5/powershell-7.4.5-linux-alpine-x64.tar.gz \
-    && mkdir -p /opt/microsoft/powershell/7 \
-    && tar zxf powershell-7.4.5-linux-alpine-x64.tar.gz -C /opt/microsoft/powershell/7 \
-    && rm powershell-7.4.5-linux-alpine-x64.tar.gz \
-    && ln -s /opt/microsoft/powershell/7/pwsh /usr/bin/pwsh
+# Install PowerShell Core
+RUN apt-get update && apt-get install -y wget apt-transport-https software-properties-common \
+    && wget -q "https://packages.microsoft.com/config/debian/11/packages-microsoft-prod.deb" \
+    && dpkg -i packages-microsoft-prod.deb \
+    && apt-get update \
+    && apt-get install -y powershell \
+    && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+# Set working directory
+WORKDIR /usr/src/app
+
+# Copy package.json first (for caching npm install)
 COPY package*.json ./
-RUN npm install --production
+
+# Install Node.js dependencies
+RUN npm install --omit=dev
+
+# Copy the rest of the application
 COPY . .
 
+# Expose the port your server listens on
 EXPOSE 8080
 
+# Start the MCP server
 CMD ["node", "server.js"]
-
