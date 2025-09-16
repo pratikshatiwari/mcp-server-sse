@@ -47,7 +47,7 @@ steps:
   displayName: 'Convert shell script to LF line endings'
   inputs:
     targetType: 'inline'
-    script: dos2unix ./scripts/migrate-repo.sh
+    script: dos2unix ./scripts/Migrate-Repo.sh
 
 - task: Bash@3
   displayName: 'Ensure bash shebang'
@@ -62,7 +62,7 @@ steps:
   displayName: 'Make shell script executable'
   inputs:
     targetType: 'inline'
-    script: chmod +x ./scripts/migrate-repo.sh
+    script: chmod +x ./scripts/Migrate-Repo.sh
 
 # Archive artifacts
 - task: ArchiveFiles@2
