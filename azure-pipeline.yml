@@ -1,42 +1,34 @@
 trigger:
-- main   # run pipeline on push to main branch
+- main   # or your branch
 
 pool:
-  vmImage: 'windows-latest'
-
-variables:
-  NODE_VERSION: '20.x'
+  vmImage: 'ubuntu-latest'
 
 steps:
-# Install Node.js
-- task: UseNode@1
+# Step 1: Login to Azure CLI
+- task: AzureCLI@2
+  displayName: "Login and Create SPN for ACR"
   inputs:
-    version: $(NODE_VERSION)
+    azureSubscription: 'MyAzureServiceConnection'   # <-- Replace with your ARM service connection
+    scriptType: bash
+    scriptLocation: inlineScript
+    inlineScript: |
+      # Variables
+      ACR_NAME="mcpregistry5"                     # <-- Replace with your ACR name
+      SP_NAME="sp-acr-$ACR_NAME"                    # Unique SPN name
 
-# Install dependencies
-- script: npm install
-  displayName: 'Install dependencies'
+      echo "📌 Getting ACR resource ID..."
+      ACR_ID=$(az acr show --name $ACR_NAME --query id -o tsv)
 
-# Run tests (optional)
-#- script: npm test
-#  displayName: 'Run tests'
+      echo "📌 Creating SPN with AcrPush role..."
+      SP_JSON=$(az ad sp create-for-rbac \
+        --name $SP_NAME \
+        --scopes $ACR_ID \
+        --role AcrPush \
+        --sdk-auth)
 
-# Build (if needed, else skip)
-- script: npm run build
-  displayName: 'Build app'
+      echo "✅ SPN created!"
+      echo $SP_JSON | jq .
 
-# Archive for deployment
-- task: ArchiveFiles@2
-  inputs:
-    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
-    includeRootFolder: false
-    archiveType: 'zip'
-    archiveFile: '$(Build.ArtifactStagingDirectory)/mcp.zip'
-    replaceExistingArchive: true
-
-# Publish artifact
-- task: PublishBuildArtifacts@1
-  inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-    ArtifactName: 'drop'
-    publishLocation: 'Container'
+      # Save as pipeline variables (you can use in later jobs)
+      echo "##vso[task.setvariable variable=SPN_JSON;issecret=true]$SP_JSON"
