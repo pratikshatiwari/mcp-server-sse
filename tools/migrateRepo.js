@@ -1,38 +1,46 @@
-// tools/migrateRepo.js
 import { z } from "zod";
 import { exec } from "child_process";
-import path from "path";
+import { promisify } from "util";
 
-export function registerMigrateRepoTool(server) {
+export function migraterepo(server) {
+  const execAsync = promisify(exec);
+
   server.tool(
-    "registerMigrateRepoTool",
+    "migrate-repo-ps",
     {
-      AdoOrg: z.string(),
-      AdoProject: z.string(),
-      AdoRepo: z.string(),
-      GithubOwner: z.string(),
-      GithubRepo: z.string(),
-      Public: z.boolean().optional(),
+      org: z.string(),
+      project: z.string(),
+      repo: z.string(),
+      githubOrg: z.string(),
+      githubRepo: z.string(),
     },
-    async ({ AdoOrg, AdoProject, AdoRepo, GithubOwner, GithubRepo, Public }) => {
-      return new Promise((resolve, reject) => {
-        const scriptPath = path.resolve("./Migrate-Repo.ps1");
-
-        const cmd = `pwsh -File "${scriptPath}" -AdoOrg "${AdoOrg}" -AdoProject "${AdoProject}" -AdoRepo "${AdoRepo}" -GithubOwner "${GithubOwner}" -GithubRepo "${GithubRepo}" ${Public ? "-Public" : ""}`;
-
-        exec(cmd, { env: process.env }, (error, stdout, stderr) => {
-          if (error) {
-            reject({
-              content: [{ type: "text", text: `❌ Migration failed: ${stderr || error.message}` }],
-            });
-            return;
+    {
+      description: "Migrate ADO repo to GitHub",
+    },
+    async (args) => {
+      try {
+        const { stdout, stderr } = await execAsync(
+          `pwsh -ExecutionPolicy Bypass -File ./scripts/Migraterepo_v0.2.ps1 $AdoOrg ${args.org} $AdoProject ${args.project} $AdoRepo ${args.repo} $GithubOwner ${args.githubOrg} $GithubRepo ${args.githubRepo}`,
+          {
+            timeout: 10 * 60 * 1000,   // 10 minutes
+            maxBuffer: 20 * 1024 * 1024, // 20 MB buffer
           }
+        );
 
-          resolve({
-            content: [{ type: "text", text: `✅ Migration completed:\n${stdout}` }],
-          });
-        });
-      });
+        if (stderr && stderr.trim().length > 0) {
+          return {
+            content: [{ type: "text", text: `⚠️ Stderr: ${stderr}` }],
+            isError: false,
+          };
+        }
+
+        return { content: [{ type: "text", text: stdout || "✅ Migration finished" }] };
+      } catch (error) {
+        return {
+          content: [{ type: "text", text: `❌ Error: ${error.message}\n${error.stderr || ""}` }],
+          isError: true,
+        };
+      }
     }
   );
 }
