@@ -29,17 +29,20 @@ steps:
 
 
 - task: Bash@3
-  displayName: 'Install dos2unix & PowerShell Core'
+  displayName: "Install PowerShell Core"
   inputs:
-    targetType: 'inline'
+    targetType: inline
     script: |
       sudo apt-get update
-      sudo apt-get install -y wget apt-transport-https software-properties-common dos2unix
+      sudo apt-get install -y wget apt-transport-https software-properties-common
       wget -q https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb
       sudo dpkg -i packages-microsoft-prod.deb
       sudo apt-get update
       sudo apt-get install -y powershell
+      which pwsh
+      ls -l $(which pwsh)
       pwsh --version
+
 
  
 - task: Bash@3
@@ -47,6 +50,15 @@ steps:
   inputs:
     targetType: 'inline'
     script: pwsh -c "Get-Date; Get-Location"
+
+
+- task: PowerShell@2
+  displayName: "Run migration script"
+  inputs:
+    targetType: filePath
+    filePath: ./scripts/Migrate-repo.ps1
+    arguments: '-AdoOrg PratikshaTiwari -AdoProject demoappp -AdoRepo demoapp1 -GithubOwner pratikshatiwari -GithubRepo testing6'
+    pwsh: true   # ensures it runs in cross-platform PowerShell Core
 
 
 # Archive artifacts
