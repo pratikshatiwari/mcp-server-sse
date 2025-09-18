@@ -42,6 +42,12 @@ steps:
       pwsh --version
 
  
+- task: Bash@3
+  displayName: 'Run PowerShell from Linux'
+  inputs:
+    targetType: 'inline'
+    script: pwsh -c "Get-Date; Get-Location"
+
 
 # Archive artifacts
 - task: ArchiveFiles@2
