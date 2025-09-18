@@ -52,6 +52,21 @@ steps:
       chmod +x ./scripts/*.sh
       ls -la ./scripts
 
+
+#  --- Fix 
+
+# ---------------- Fix line endings + run sayhi.sh ----------------
+- task: Bash@3
+  displayName: 'Run Bash script (sayhi.sh)'
+  inputs:
+    targetType: 'inline'
+    script: |
+      sudo apt-get install -y dos2unix
+      dos2unix ./scripts/sayhi.sh
+      chmod +x ./scripts/sayhi.sh
+      ./scripts/sayhi.sh
+
+
 # ---------------- Run PowerShell Script ----------------
 - task: Bash@3
   displayName: 'Run PowerShell script'
