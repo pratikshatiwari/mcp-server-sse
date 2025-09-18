@@ -64,7 +64,7 @@ steps:
     targetType: 'inline'
     script: |
       chmod +x ./scripts/get-ado-projects.sh
-      ./scripts/get-ado-projects.sh PratikshaTiwari
+#      ./scripts/get-ado-projects.sh PratikshaTiwari
 
 
 
