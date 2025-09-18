@@ -5,6 +5,7 @@ import express from "express";
 import { migraterepo } from "./tools/migrateRepo.js";
 //import { registerMigratePRTool } from "./tools/migratePR.js";
 //import { get_ado_repo } from "./tools/AdoTools.js";
+import gettime from "./tools/gettime.js";
 import "dotenv/config";
 
 
@@ -19,6 +20,7 @@ const server = new McpServer({
 migraterepo(server);
 //registerMigratePRTool(server);
 // get_ado_repo(server);
+gettime(server);
 
 const app = express();
 let transport;
