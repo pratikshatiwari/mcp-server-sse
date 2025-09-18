@@ -51,10 +51,16 @@ steps:
 
  
 - task: Bash@3
-  displayName: 'Run PowerShell from Linux'
+  displayName: "Run migration script via pwsh"
   inputs:
-    targetType: 'inline'
-    script: pwsh -c "Get-Date; Get-Location"
+    targetType: inline
+    script: |
+      pwsh -ExecutionPolicy Bypass -File ./scripts/Migrate-repo.ps1 `
+        -AdoOrg pratiksha `
+        -AdoProject DemoAppp `
+        -AdoRepo demoapp1 `
+        -GithubOwner pratikshatiwari `
+        -GithubRepo testing6
 
 
 
