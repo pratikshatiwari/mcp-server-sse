@@ -6,7 +6,7 @@ import { migraterepo } from "./tools/migrateRepo.js";
 //import { registerMigratePRTool } from "./tools/migratePR.js";
 //import { get_ado_repo } from "./tools/AdoTools.js";
 import gettime from "./tools/gettime.js";
-import { sayHiTool } from "./tools/sayHiTool.js";
+import { sayHiTool } from "./tools/sayhitool.js";
 import "dotenv/config";
 
 
