@@ -45,7 +45,6 @@ steps:
     script: |
       dos2unix ./scripts/*.sh
       chmod +x ./scripts/*.sh
-      bash ./scripts/get-ado-projects.sh PratikshaTiwari
 
 
 # ---------------- Run get-ado-projects.sh ----------------
@@ -55,7 +54,7 @@ steps:
     targetType: 'inline'
     script: |
       chmod +x ./scripts/get-ado-projects.sh
-      ./scripts/get-ado-projects.sh PratikshaTiwari
+      bash ./scripts/get-ado-projects.sh PratikshaTiwari
   env:
     ADO_PAT: $(ADO_PAT)    # Inject secret variable into script environment
 
