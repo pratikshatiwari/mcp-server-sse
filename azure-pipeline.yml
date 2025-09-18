@@ -47,6 +47,7 @@ steps:
       chmod +x ./scripts/*.sh
       bash ./scripts/get-ado-projects.sh PratikshaTiwari
 
+
 # ---------------- Run get-ado-projects.sh ----------------
 - task: Bash@3
   displayName: 'Run get-ado-projects.sh'
@@ -54,7 +55,10 @@ steps:
     targetType: 'inline'
     script: |
       chmod +x ./scripts/get-ado-projects.sh
-      # ./scripts/get-ado-projects.sh PratikshaTiwari
+      ./scripts/get-ado-projects.sh PratikshaTiwari
+  env:
+    ADO_PAT: $(ADO_PAT)    # Inject secret variable into script environment
+
 
 # ---------------- Archive artifacts ----------------
 - task: ArchiveFiles@2
