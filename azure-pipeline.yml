@@ -1,4 +1,4 @@
-trigger:
+trigger: 
 - Dev
 
 pool:
@@ -8,7 +8,7 @@ variables:
   NODE_VERSION: '20.x'
 
 steps:
-# ---------------- Build Phase ----------------
+# ---------------- Node Build Phase ----------------
 - task: UseNode@1
   inputs:
     version: $(NODE_VERSION)
@@ -19,7 +19,7 @@ steps:
 - script: npm run build
   displayName: 'Build app'
 
-
+# ---------------- Install Git ----------------
 - script: |
     echo "Installing latest git..."
     sudo apt-get update
@@ -27,9 +27,9 @@ steps:
     git --version
   displayName: 'Install Git (Linux)'
 
-
+# ---------------- Install PowerShell & Bash ----------------
 - task: Bash@3
-  displayName: "Install PowerShell Core"
+  displayName: "Install PowerShell Core + Bash"
   inputs:
     targetType: inline
     script: |
@@ -39,26 +39,20 @@ steps:
       sudo dpkg -i packages-microsoft-prod.deb
       sudo apt-get update
       sudo apt-get install -y powershell bash
-      which pwsh
-      ls -l $(which pwsh)
+      echo "✅ Installed pwsh and bash:"
       pwsh --version
+      bash --version
 
-
+# ---------------- Ensure scripts are executable ----------------
 - task: Bash@3
-  displayName: "Install PowerShell Core"
+  displayName: "Make all shell scripts executable"
   inputs:
     targetType: inline
     script: |
       chmod +x ./scripts/*.sh
-      pwsh --version
+      ls -la ./scripts
 
-
-- script: |
-    sudo chmod +x /usr/bin/pwsh
-    pwsh --version
-  displayName: "Fix pwsh permissions"
-
- 
+# ---------------- Run PowerShell Script ----------------
 - task: Bash@3
   displayName: 'Run PowerShell script'
   inputs:
@@ -66,8 +60,14 @@ steps:
     script: |
       pwsh -ExecutionPolicy Bypass -File ./scripts/get-time.ps1
 
+# ---------------- Run Bash Script (sayhi.sh) ----------------
+- task: Bash@3
+  displayName: 'Run Bash script (sayhi.sh)'
+  inputs:
+    targetType: 'filePath'
+    filePath: './scripts/sayhi.sh'
 
-# Archive artifacts
+# ---------------- Archive artifacts ----------------
 - task: ArchiveFiles@2
   inputs:
     rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
