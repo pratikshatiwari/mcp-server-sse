@@ -1,46 +1,47 @@
 import { z } from "zod";
 import { exec } from "child_process";
-import { promisify } from "util";
+import path from "path";
+import which from "which"; // npm install which
 
-export function migraterepo(server) {
-  const execAsync = promisify(exec);
+function getPowerShellCommand() {
+  try {
+    return which.sync("pwsh"); // PowerShell Core (cross-platform)
+  } catch {
+    return "powershell"; // fallback for Windows PowerShell
+  }
+}
 
+export function registerMigratePRTool(server) {
   server.tool(
-    "migrate-repo-ps",
+    "registerMigratePRTool",
     {
-      org: z.string(),
-      project: z.string(),
-      repo: z.string(),
-      githubOrg: z.string(),
-      githubRepo: z.string(),
+      AdoOrg: z.string(),
+      AdoProject: z.string(),
+      AdoRepo: z.string(),
+      GithubOwner: z.string(),
+      GithubRepo: z.string(),
+      DryRun: z.boolean().default(false),
     },
-    {
-      description: "Migrate ADO repo to GitHub",
-    },
-    async (args) => {
-      try {
-        const { stdout, stderr } = await execAsync(
-          `pwsh -ExecutionPolicy Bypass -File ./scripts/Migrate-repo.ps1 $AdoOrg ${args.org} $AdoProject ${args.project} $AdoRepo ${args.repo} $GithubOwner ${args.githubOrg} $GithubRepo ${args.githubRepo}`,
-          {
-            timeout: 10 * 60 * 1000,   // 10 minutes
-            maxBuffer: 20 * 1024 * 1024, // 20 MB buffer
+    async ({ AdoOrg, AdoProject, AdoRepo, GithubOwner, GithubRepo, DryRun }) => {
+      return new Promise((resolve, reject) => {
+        const scriptPath = path.resolve("./scripts/Migrate-PRs.ps1");
+        const shell = getPowerShellCommand();
+
+        const executionPolicy =
+          shell.toLowerCase().includes("powershell") ? "-ExecutionPolicy Bypass" : "";
+
+        const dryRunFlag = DryRun ? "-DryRun" : "";
+
+        const cmd = `${shell} ${executionPolicy} -File "${scriptPath}" -AdoOrg "${AdoOrg}" -AdoProject "${AdoProject}" -AdoRepo "${AdoRepo}" -GithubOwner "${GithubOwner}" -GithubRepo "${GithubRepo}" ${dryRunFlag}`;
+
+        exec(cmd, { env: process.env, maxBuffer: 1024 * 1024 * 20, timeout: 600000 }, (error, stdout, stderr) => {
+
+          if (error) {
+            return reject(`❌ PR  Migration failed: ${stderr || error.message}`);
           }
-        );
-
-        if (stderr && stderr.trim().length > 0) {
-          return {
-            content: [{ type: "text", text: `⚠️ Stderr: ${stderr}` }],
-            isError: false,
-          };
-        }
-
-        return { content: [{ type: "text", text: stdout || "✅ Migration finished" }] };
-      } catch (error) {
-        return {
-          content: [{ type: "text", text: `❌ Error: ${error.message}\n${error.stderr || ""}` }],
-          isError: true,
-        };
-      }
+          resolve(`✅ PR Migration completed:\n${stdout}`);
+        });
+      });
     }
   );
 }
