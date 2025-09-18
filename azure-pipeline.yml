@@ -52,14 +52,6 @@ steps:
     script: pwsh -c "Get-Date; Get-Location"
 
 
-- task: PowerShell@2
-  displayName: "Run migration script"
-  inputs:
-    targetType: filePath
-    filePath: ./scripts/Migrate-repo.ps1
-    arguments: '-AdoOrg PratikshaTiwari -AdoProject demoappp -AdoRepo demoapp1 -GithubOwner pratikshatiwari -GithubRepo testing6'
-    pwsh: true   # ensures it runs in cross-platform PowerShell Core
-
 
 # Archive artifacts
 - task: ArchiveFiles@2
