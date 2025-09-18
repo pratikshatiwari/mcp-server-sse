@@ -53,8 +53,7 @@ steps:
       sudo apt-get install -y dos2unix
       dos2unix ./scripts/sayhi.sh
       chmod +x ./scripts/sayhi.sh
-      ./scripts/sayhi.sh
-
+      bash ./scripts/say-hi.sh Hi
 
 - task: Bash@3
   displayName: "Install PowerShell Core"
