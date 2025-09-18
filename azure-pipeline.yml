@@ -44,6 +44,18 @@ steps:
       pwsh --version
 
 
+# ---------------- Fix line endings + run sayhi.sh ----------------
+- task: Bash@3
+  displayName: 'Run Bash script (sayhi.sh)'
+  inputs:
+    targetType: 'inline'
+    script: |
+      sudo apt-get install -y dos2unix
+      dos2unix ./scripts/sayhi.sh
+      chmod +x ./scripts/sayhi.sh
+      ./scripts/sayhi.sh
+
+
 - task: Bash@3
   displayName: "Install PowerShell Core"
   inputs:
