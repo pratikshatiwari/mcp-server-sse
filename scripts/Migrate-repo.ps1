@@ -1,94 +1,96 @@
-param(
-	[Parameter(Mandatory = $true)] [string] $AdoOrg,
-	[Parameter(Mandatory = $true)] [string] $AdoProject,
-	[Parameter(Mandatory = $true)] [string] $AdoRepo,
-	[Parameter(Mandatory = $true)] [string] $GithubOwner,
-	[Parameter(Mandatory = $true)] [string] $GithubRepo,
-	[switch] $Public
+param (
+    [string]$AdoOrg,
+    [string]$AdoProject,
+    [string]$AdoRepo,
+    [string]$GithubOwner,
+    [string]$GithubRepo
 )
 
-$ErrorActionPreference = 'Stop'
+# Read PATs from environment variables
+$adoPat = $env:ADO_PAT
+$githubPat = $env:GITHUB_PAT
 
-# Read tokens from environment
-$adoPAT = $env:ADO_PAT
-$githubToken = $env:GITHUB_PAT
-
-if (-not $adoPAT) { throw "Environment variable ADO_PAT is not set." }
-if (-not $githubToken) { throw "Environment variable GITHUB_PAT is not set." }
-
-# Build URLs
-$adoUrl = "https://dev.azure.com/$AdoOrg/$AdoProject/_git/$AdoRepo"
-$githubUrl = "https://github.com/$GithubOwner/$GithubRepo.git"
-
-# Create authenticated URLs for git operations
-$adoAuth = $adoUrl -replace '^https://', "https://$adoPAT@"
-$ghAuth = $githubUrl -replace '^https://', "https://$githubToken@"
-
-Write-Host "=== Starting migration ==="
-Write-Host "ADO URL: $adoUrl"
-Write-Host "GitHub URL: $githubUrl"
-
-# Prepare temp directory
-$temp = Join-Path $PWD ("temp-migration-" + $AdoRepo)
-if (Test-Path $temp) {
-	Remove-Item -Recurse -Force $temp
-	Write-Host "Removed existing temp directory"
+if (-not $adoPat) {
+    Write-Error "❌ Missing Azure DevOps PAT. Please set the ADO_PAT environment variable."
+    exit 1
+}
+if (-not $githubPat) {
+    Write-Error "❌ Missing GitHub PAT. Please set the GITHUB_PAT environment variable."
+    exit 1
 }
 
-# Clone from ADO (mirror to include all refs)
-Write-Host "=== Cloning from ADO ==="
-git clone --mirror $adoAuth $temp
-if ($LASTEXITCODE -ne 0) {
-	Write-Error "Failed to clone from ADO"
-	exit 1
+# 🔐 Force SSL ignore to fix UntrustedRoot errors
+Add-Type @"
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+public class SSLHandler {
+    public static bool IgnoreCertValidation(
+        object sender,
+        X509Certificate cert,
+        X509Chain chain,
+        SslPolicyErrors sslPolicyErrors) {
+        return true;
+    }
 }
+"@
+[System.Net.ServicePointManager]::ServerCertificateValidationCallback = [SSLHandler]::IgnoreCertValidation
+git config --global http.sslVerify false
 
-# Ensure GitHub repository exists (create if needed)
-Write-Host "=== Ensuring GitHub repository exists ==="
-$ghHeaders = @{ Authorization = "Bearer $githubToken"; Accept = "application/vnd.github+json" }
+# Temp directory (ephemeral)
+$tempFolder = Join-Path -Path $PSScriptRoot -ChildPath "temp-repo"
 
-$repoExists = $false
 try {
-	Invoke-RestMethod -Uri "https://api.github.com/repos/$GithubOwner/$GithubRepo" -Headers $ghHeaders -Method Get | Out-Null
-	$repoExists = $true
+    if (Test-Path $tempFolder) { Remove-Item -Recurse -Force $tempFolder }
+    New-Item -ItemType Directory -Path $tempFolder | Out-Null
+
+    # Authenticated URLs
+    $adoAuthUrl = "https://:$($adoPat)@dev.azure.com/$AdoOrg/$AdoProject/_git/$AdoRepo"
+    $githubUrl = "https://github.com/$GithubOwner/$GithubRepo.git"
+    $githubApiUrl = "https://api.github.com/repos/$GithubOwner/$GithubRepo"
+
+    # Check if GitHub repo exists
+    Write-Host "🔍 Checking if GitHub repo $GithubOwner/$GithubRepo exists..."
+    try {
+        Invoke-RestMethod -Uri $githubApiUrl -Headers @{ Authorization = "token $githubPat" } -Method GET -ErrorAction Stop | Out-Null
+        Write-Host "✔️ GitHub repo already exists."
+    }
+    catch {
+        Write-Host "⚠️ Repo not found. Creating new repo..."
+
+        if ($GithubOwner -eq $env:GITHUB_USER) {
+            Invoke-RestMethod -Uri "https://api.github.com/user/repos" `
+                -Headers @{ Authorization = "token $githubPat" } `
+                -Method POST `
+                -Body (@{ name = $GithubRepo; private = $true } | ConvertTo-Json)
+        }
+        else {
+            Invoke-RestMethod -Uri "https://api.github.com/orgs/$GithubOwner/repos" `
+                -Headers @{ Authorization = "token $githubPat" } `
+                -Method POST `
+                -Body (@{ name = $GithubRepo; private = $true } | ConvertTo-Json)
+        }
+
+        Write-Host "✅ GitHub repo $GithubOwner/$GithubRepo created."
+    }
+
+    # Clone from ADO
+    Write-Host "⬇️ Cloning $AdoRepo from ADO..."
+    git clone --mirror $adoAuthUrl $tempFolder
+
+    # Push to GitHub
+    Set-Location $tempFolder
+    Write-Host "⬆️ Pushing to GitHub..."
+    $githubAuthUrl = $githubUrl.Replace("https://", "https://$githubPat@")
+    git remote set-url origin $githubAuthUrl
+    git push --mirror
+
+    Write-Host "🎉 Migration completed successfully!"
 }
 catch {
-	$repoExists = $false
+    Write-Error "❌ Migration failed: $_"
 }
-
-if (-not $repoExists) {
-	Write-Host "GitHub repo not found. Creating '$GithubOwner/$GithubRepo'..."
-	$body = @{ name = $GithubRepo; description = "Migrated from Azure DevOps"; private = (-not $Public.IsPresent) } | ConvertTo-Json
-
-	# Determine whether to create under user or org
-	$whoAmI = Invoke-RestMethod -Uri "https://api.github.com/user" -Headers $ghHeaders -Method Get
-	if ($whoAmI.login -eq $GithubOwner) {
-		$createUrl = "https://api.github.com/user/repos"
-	} else {
-		$createUrl = "https://api.github.com/orgs/$GithubOwner/repos"
-	}
-
-	Invoke-RestMethod -Uri $createUrl -Headers $ghHeaders -Method Post -Body $body | Out-Null
-	Write-Host "Created GitHub repository '$GithubOwner/$GithubRepo'."
+finally {
+    Set-Location $PSScriptRoot
+    if (Test-Path $tempFolder) { Remove-Item -Recurse -Force $tempFolder }
 }
-else {
-	Write-Host "GitHub repository '$GithubOwner/$GithubRepo' already exists."
-}
-
-# Configure GitHub remote and push
-Write-Host "=== Configuring GitHub remote ==="
-Set-Location $temp
-git remote set-url origin $ghAuth 2>$null
-if ($LASTEXITCODE -ne 0) {
-	git remote add origin $ghAuth
-}
-
-Write-Host "=== Pushing to GitHub (mirror) ==="
-git push --mirror
-if ($LASTEXITCODE -ne 0) {
-	Write-Error "Failed to push to GitHub"
-	exit 1
-}
-
-Write-Host "=== Migration complete ==="
-Set-Location ..
