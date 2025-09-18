@@ -44,6 +44,14 @@ steps:
       pwsh --version
 
 
+- task: Bash@3
+  displayName: "Install PowerShell Core"
+  inputs:
+    targetType: inline
+    script: |
+      chmod +x ./scripts/*.sh
+      pwsh --version
+
 - script: |
     chmod +x ./scripts/*.sh
   displayName: 'Bash executable'
