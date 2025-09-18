@@ -72,7 +72,7 @@ steps:
   inputs:
     targetType: 'inline'
     script: |
-      bash ./scripts/sayhi.sh
+      ./scripts/sayhi.sh
 
 
 
