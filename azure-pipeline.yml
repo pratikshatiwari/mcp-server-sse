@@ -50,19 +50,12 @@ steps:
   displayName: "Fix pwsh permissions"
 
  
-- task: PowerShell@2
-  displayName: "Run migration script via pwsh"
+- task: Bash@3
+  displayName: 'Run PowerShell script'
   inputs:
-    targetType: filePath
-    filePath: ./scripts/Migrate-repo.ps1
-    arguments: >
-      -AdoOrg "pratiksha"
-      -AdoProject "DemoAPpp"
-      -AdoRepo "demoapp1"
-      -GithubOwner "pratikshatiwari"
-      -GithubRepo "testing6"
-    pwsh: true
-
+    targetType: 'inline'
+    script: |
+      pwsh -ExecutionPolicy Bypass -File ./scripts/Get-Time.ps1
 
 
 
