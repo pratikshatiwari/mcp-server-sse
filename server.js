@@ -7,6 +7,8 @@ import { migraterepo } from "./tools/migrateRepo.js";
 //import { get_ado_repo } from "./tools/AdoTools.js";
 import gettime from "./tools/gettime.js";
 import { sayHiTool } from "./tools/sayhitool.js";
+import { getadoprojects } from "./tools/get-ado-projects_sh.js"
+
 import "dotenv/config";
 
 
@@ -23,6 +25,8 @@ migraterepo(server);
 // get_ado_repo(server);
 gettime(server);
 sayHiTool(server);
+getadoprojects(server);
+
 
 const app = express();
 let transport;
