@@ -41,42 +41,7 @@ steps:
       sudo apt-get install -y powershell
       pwsh --version
 
-  
-- task: Bash@3
-  displayName: 'Run PowerShell from Linux'
-  inputs:
-    targetType: 'inline'
-    script: pwsh -c "Get-Date; Get-Location"
-
-
-- task: Bash@3
-  displayName: 'Convert shell script to LF using sed'
-  inputs:
-    targetType: 'inline'
-    script: sed -i 's/\r$//' ./scripts/migrate-repo.sh
-
-
-# Fix shell script for Linux
-- task: Bash@3
-  displayName: 'Convert shell script to LF line endings'
-  inputs:
-    targetType: 'inline'
-    script: dos2unix ./scripts/Migrate-Repo.sh
-
-- task: Bash@3
-  displayName: 'Ensure bash shebang'
-  inputs:
-    targetType: 'inline'
-    script: |
-      if ! head -n 1 ./scripts/migrate-repo.sh | grep -q '^#!/usr/bin/env bash'; then
-        sed -i '1i #!/usr/bin/env bash' ./scripts/migrate-repo.sh
-      fi
-
-- task: Bash@3
-  displayName: 'Make shell script executable'
-  inputs:
-    targetType: 'inline'
-    script: chmod +x ./scripts/Migrate-Repo.sh
+ 
 
 # Archive artifacts
 - task: ArchiveFiles@2
