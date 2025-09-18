@@ -55,7 +55,7 @@ steps:
   inputs:
     targetType: 'inline'
     script: |
-      pwsh -ExecutionPolicy Bypass -File ./scripts/Get-Time.ps1
+      pwsh -ExecutionPolicy Bypass -File ./scripts/get-time.ps1
 
 
 
