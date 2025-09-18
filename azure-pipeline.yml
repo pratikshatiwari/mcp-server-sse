@@ -23,7 +23,8 @@ steps:
 - script: |
     echo "Installing required tools (git, jq, dos2unix, pwsh)..."
     sudo apt-get update
-    sudo apt-get install -y git jq dos2unix wget apt-transport-https software-properties-common
+    # sudo apt-get install -y git jq dos2unix wget apt-transport-https software-properties-common
+    sudo apt-get install -y wget apt-transport-https software-properties-common jq ca-certificates git dos2unix 
     git --version
     jq --version
 
@@ -44,7 +45,7 @@ steps:
     script: |
       dos2unix ./scripts/*.sh
       chmod +x ./scripts/*.sh
-#      bash ./scripts/get-ado-projects.sh PratikshaTiwari
+      bash ./scripts/get-ado-projects.sh PratikshaTiwari
 
 # ---------------- Run get-ado-projects.sh ----------------
 - task: Bash@3
