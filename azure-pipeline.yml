@@ -52,16 +52,6 @@ steps:
       chmod +x ./scripts/*.sh
       pwsh --version
 
-- script: |
-    chmod +x ./scripts/*.sh
-  displayName: 'Bash executable'
-  shell: bash
-
-- script: |
-    ./scripts/sayhi.sh
-  displayName: 'Run Bash Script'
-  shell: bash
-
 
 - script: |
     sudo chmod +x /usr/bin/pwsh
