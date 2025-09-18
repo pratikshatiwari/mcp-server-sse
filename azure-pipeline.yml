@@ -44,6 +44,11 @@ steps:
       pwsh --version
 
 
+- script: |
+    sudo chmod +x /usr/bin/pwsh
+    pwsh --version
+  displayName: "Fix pwsh permissions"
+
  
 - task: Bash@3
   displayName: 'Run PowerShell from Linux'
