@@ -2,8 +2,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import express from "express";
-import { registerMigrateRepoTool } from "./tools/migrateRepo.js";
-import { registerMigratePRTool } from "./tools/migratePR.js";
+import { migraterepo } from "./tools/migrateRepo.js";
+//import { registerMigratePRTool } from "./tools/migratePR.js";
 //import { get_ado_repo } from "./tools/AdoTools.js";
 import "dotenv/config";
 
@@ -16,8 +16,8 @@ const server = new McpServer({
 });
 
 // Register migration tool
-registerMigrateRepoTool(server);
-registerMigratePRTool(server);
+migraterepo(server);
+//registerMigratePRTool(server);
 // get_ado_repo(server);
 
 const app = express();
