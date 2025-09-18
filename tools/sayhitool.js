@@ -15,7 +15,7 @@ export function sayHiTool(server) {
     },
     async (args) => {
       try {
-        const { stdout } = await execAsync(`bash ./scripts/say-hi.sh ${args.name}`);
+        const { stdout } = await execAsync(`bash ./scripts/sayhi.sh ${args.name}`);
         return { content: [{ type: "text", text: stdout }] };
       } catch (error) {
         return { content: [{ type: "text", text: `❌ Error: ${error.message}` }], isError: true };
