@@ -38,7 +38,7 @@ steps:
       wget -q https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb
       sudo dpkg -i packages-microsoft-prod.deb
       sudo apt-get update
-      sudo apt-get install -y powershell bash
+      sudo apt-get install -y powershell bash jq
       which pwsh
       ls -l $(which pwsh)
       pwsh --version
