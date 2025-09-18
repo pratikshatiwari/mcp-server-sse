@@ -20,7 +20,7 @@ export function migraterepo(server) {
     async (args) => {
       try {
         const { stdout, stderr } = await execAsync(
-          `pwsh -ExecutionPolicy Bypass -File ./scripts/Migraterepo_v0.2.ps1 $AdoOrg ${args.org} $AdoProject ${args.project} $AdoRepo ${args.repo} $GithubOwner ${args.githubOrg} $GithubRepo ${args.githubRepo}`,
+          `pwsh -ExecutionPolicy Bypass -File ./scripts/Migrate-PRs.ps1 $AdoOrg ${args.org} $AdoProject ${args.project} $AdoRepo ${args.repo} $GithubOwner ${args.githubOrg} $GithubRepo ${args.githubRepo}`,
           {
             timeout: 10 * 60 * 1000,   // 10 minutes
             maxBuffer: 20 * 1024 * 1024, // 20 MB buffer
