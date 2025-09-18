@@ -67,6 +67,14 @@ steps:
       pwsh -ExecutionPolicy Bypass -File ./scripts/get-time.ps1
 
 
+- task: Bash@3
+  displayName: 'Run Shell script'
+  inputs:
+    targetType: 'inline'
+    script: |
+      bash ./scripts/sayhi.sh
+
+
 
 # Archive artifacts
 - task: ArchiveFiles@2
