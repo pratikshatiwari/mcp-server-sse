@@ -19,39 +19,22 @@ steps:
 - script: npm run build
   displayName: 'Build app'
 
-
+# ---------------- Install dependencies globally ----------------
 - script: |
-    echo "Installing latest git..."
+    echo "Installing required tools (git, jq, dos2unix, pwsh)..."
     sudo apt-get update
-    sudo apt-get install -y git
+    sudo apt-get install -y git jq dos2unix wget apt-transport-https software-properties-common
     git --version
-  displayName: 'Install Git (Linux)'
-
-
-# - task: Bash@3
-#   displayName: "Install PowerShell Core"
-#   inputs:
-#     targetType: inline
-#     script: |
-#       sudo apt-get update
-#       sudo apt-get install -y wget apt-transport-https software-properties-common 
-#       wget -q https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb
-#       sudo dpkg -i packages-microsoft-prod.deb
-#       sudo apt-get update
-#       sudo apt-get install -y powershell bash jq
-#       jq --version
-#       which pwsh
-#       ls -l $(which pwsh)
-#       pwsh --version
-
-# Install required dependencies globally
-- script: |
-    sudo apt-get update
-    sudo apt-get install -y git jq dos2unix wget apt-transport-https software-properties-common powershell bash
     jq --version
-  displayName: 'Install Dependencies (jq, git, dos2unix, etc.)'
 
-
+    # Install PowerShell Core
+    wget -q https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb
+    sudo dpkg -i packages-microsoft-prod.deb
+    sudo apt-get update
+    sudo apt-get install -y powershell
+    which pwsh
+    pwsh --version
+  displayName: 'Install global dependencies (git, jq, pwsh, dos2unix)'
 
 # ---------------- Fix line endings + run sayhi.sh ----------------
 - task: Bash@3
@@ -59,11 +42,9 @@ steps:
   inputs:
     targetType: 'inline'
     script: |
-      sudo apt-get install -y dos2unix
       dos2unix ./scripts/*.sh
       chmod +x ./scripts/*.sh
 #      bash ./scripts/get-ado-projects.sh PratikshaTiwari
-
 
 # ---------------- Run get-ado-projects.sh ----------------
 - task: Bash@3
@@ -72,11 +53,9 @@ steps:
     targetType: 'inline'
     script: |
       chmod +x ./scripts/get-ado-projects.sh
-#      ./scripts/get-ado-projects.sh PratikshaTiwari
+      # ./scripts/get-ado-projects.sh PratikshaTiwari
 
-
-
-# Archive artifacts
+# ---------------- Archive artifacts ----------------
 - task: ArchiveFiles@2
   inputs:
     rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
