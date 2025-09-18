@@ -46,7 +46,7 @@ steps:
 
 # ---------------- Fix line endings + run sayhi.sh ----------------
 - task: Bash@3
-  displayName: 'Run Bash script (sayhi.sh)'
+  displayName: 'Run Bash script '
   inputs:
     targetType: 'inline'
     script: |
