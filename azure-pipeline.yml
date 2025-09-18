@@ -51,9 +51,9 @@ steps:
     targetType: 'inline'
     script: |
       sudo apt-get install -y dos2unix
-      dos2unix ./scripts/sayhi.sh
-      chmod +x ./scripts/sayhi.sh
-      bash ./scripts/sayhi.sh Hi
+      dos2unix ./scripts/*.sh
+      chmod +x ./scripts/*.sh
+#      bash ./scripts/get-ado-projects.sh PratikshaTiwari
 
 
 
