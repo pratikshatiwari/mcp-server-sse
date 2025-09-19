@@ -1,43 +1,44 @@
 trigger:
-- Dev
-
-pool:
-  vmImage: 'ubuntu-latest'   # Use Linux agent
+- main   # or your branch
 
 variables:
-  NODE_VERSION: '20.x'
-  imageName: mcp-server
-  imageTag: $(Build.BuildId)
-  acrName: mcpregistrydocker.azurecr.io
+  acrName: mcpregistrydocker.azurecr.io        # replace with your ACR login server
+  imageName: mcp-server                  # your image repo name in ACR
+  imageTag: $(Build.BuildId)             # unique tag per build
+  serviceConnection: MyACRAdminConnection   # name of your Azure Resource Manager service connection
+  appName: mcp-container                 # your Web App name in Azure
 
-steps:
-# ---------------- Build Phase ----------------
-- task: UseNode@1
-  inputs:
-    version: $(NODE_VERSION)
+pool:
+  vmImage: ubuntu-latest   # Linux agent (Windows agents cause node image pull errors)
 
-- script: npm install
-  displayName: 'Install dependencies'
+stages:
+- stage: Build
+  displayName: Build and Push Image
+  jobs:
+  - job: Build
+    steps:
+    - checkout: self
 
-- script: npm run build
-  displayName: 'Build app'
+    - task: Docker@2
+      displayName: Build and Push Docker Image
+      inputs:
+        command: buildAndPush
+        repository: $(acrName)/$(imageName)
+        dockerfile: $(Build.SourcesDirectory)/Dockerfile
+        containerRegistry: $(serviceConnection)   # this must be a Docker Registry/ACR service connection
+        tags: |
+          $(imageTag)
 
-
-# ---------------- Fix line endings + run sayhi.sh ----------------
-- task: Docker@2
-  displayName: Build and Push
-  inputs:
-    command: buildAndPush
-    repository: $(acrName)/$(imageName)
-    dockerfile: $(Build.SourcesDirectory)/Dockerfile
-    tags: |
-      $(imageTag)
-
-
-- task: AzureWebAppContainer@1
-  displayName: Deploy to WebApp Container
-  inputs:
-    azureSubscription: 'My-ARM-Service-Connection'
-    appName: 'mcp-container'
-    containers: |
-      $(acrName)/$(imageName):$(imageTag)
+- stage: Deploy
+  displayName: Deploy to Azure Web App
+  dependsOn: Build
+  jobs:
+  - job: Deploy
+    steps:
+    - task: AzureWebAppContainer@1
+      displayName: Deploy to Web App Container
+      inputs:
+        azureSubscription: $(serviceConnection)   # Azure RM service connection
+        appName: $(appName)
+        containers: |
+          $(acrName)/$(imageName):$(imageTag)
