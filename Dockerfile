@@ -1,5 +1,8 @@
-# Use Node.js 20 base image
-FROM node:20
+FROM node:20-bullseye
+
+# Install PowerShell Core (pwsh)
+# Install PowerShell Core (pwsh) + jq
+FROM node:20-bullseye
 
 # Install git, ca-certificates, and powershell
 RUN apt-get update && \
@@ -8,8 +11,8 @@ RUN apt-get update && \
     wget -q https://packages.microsoft.com/config/debian/11/packages-microsoft-prod.deb && \
     dpkg -i packages-microsoft-prod.deb && \
     apt-get update && \
-    apt-get install -y powershell git && 
-#    git config --global http.sslVerify true
+    apt-get install -y powershell git && \
+    git config --global http.sslVerify true
 
 # Force PowerShell to use system certs
 ENV DOTNET_SYSTEM_NET_HTTP_USESOCKETSHTTPHANDLER=0
