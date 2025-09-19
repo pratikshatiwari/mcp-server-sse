@@ -34,7 +34,7 @@ RUN find ./scripts -type f -name "*.sh" -exec dos2unix {} \;
 #RUN git config --global http.sslVerify false   # (only for debugging)
 
 # Expose MCP server port
-EXPOSE 8080
+EXPOSE 80
 
 # Start Node.js MCP server
 CMD ["node", "server.js"]
