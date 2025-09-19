@@ -2,12 +2,12 @@ trigger:
 - main   # or your branch
 
 variables:
-  acrName: mcpregistrydocker.azurecr.io        # replace with your ACR login server
-  imageName: mcp-server                  # your image repo name in ACR
+  acrName: mcpregistrycontainer.azurecr.io        # replace with your ACR login server
+  imageName: mcp-server1                # your image repo name in ACR
   imageTag: $(Build.BuildId)             # unique tag per build
-  serviceConnection: mcp   # name of your Azure Resource Manager service connection
-  containerRegistry: MyACRAdminConnection
-  appName: mcp-container                 # your Web App name in Azure
+  serviceConnection: services-connection-pratiksha   # name of your Azure Resource Manager service connection
+  containerRegistry: services-connection-pratiksha
+  appName: mcp-container1                 # your Web App name in Azure
 
 pool:
   vmImage: ubuntu-latest   # Linux agent (Windows agents cause node image pull errors)
