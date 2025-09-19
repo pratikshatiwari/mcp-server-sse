@@ -1,9 +1,5 @@
 FROM node:20-bullseye
 
-# Install PowerShell Core (pwsh)
-# Install PowerShell Core (pwsh) + jq
-FROM node:20-bullseye
-
 # Install git, ca-certificates, and powershell
 RUN apt-get update && \
     apt-get install -y wget apt-transport-https software-properties-common jq ca-certificates git && \
