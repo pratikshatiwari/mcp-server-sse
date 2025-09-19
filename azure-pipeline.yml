@@ -6,6 +6,9 @@ pool:
 
 variables:
   NODE_VERSION: '20.x'
+  imageName: mcp-server
+  imageTag: $(Build.BuildId)
+  acrName: mcpregistrydocker.azurecr.io
 
 steps:
 # ---------------- Build Phase ----------------
@@ -19,57 +22,22 @@ steps:
 - script: npm run build
   displayName: 'Build app'
 
-# ---------------- Install dependencies globally ----------------
-- script: |
-    echo "Installing required tools (git, jq, dos2unix, pwsh)..."
-    sudo apt-get update
-    # sudo apt-get install -y git jq dos2unix wget apt-transport-https software-properties-common
-    sudo apt-get install -y wget apt-transport-https software-properties-common jq ca-certificates git dos2unix 
-    git --version
-    jq --version
-
-    # Install PowerShell Core
-    wget -q https://packages.microsoft.com/config/ubuntu/20.04/packages-microsoft-prod.deb
-    sudo dpkg -i packages-microsoft-prod.deb
-    sudo apt-get update
-    sudo apt-get install -y powershell
-    which pwsh
-    pwsh --version
-  displayName: 'Install global dependencies (git, jq, pwsh, dos2unix)'
 
 # ---------------- Fix line endings + run sayhi.sh ----------------
-- task: Bash@3
-  displayName: 'Run Bash script '
+- task: Docker@2
+  displayName: Build and Push
   inputs:
-    targetType: 'inline'
-    script: |
-      dos2unix ./scripts/*.sh
-      chmod +x ./scripts/*.sh
+    command: buildAndPush
+    repository: $(acrName)/$(imageName)
+    dockerfile: $(Build.SourcesDirectory)/Dockerfile
+    tags: |
+      $(imageTag)
 
 
-# ---------------- Run get-ado-projects.sh ----------------
-- task: Bash@3
-  displayName: 'Run get-ado-projects.sh'
+- task: AzureWebAppContainer@1
+  displayName: Deploy to WebApp Container
   inputs:
-    targetType: 'inline'
-    script: |
-      chmod +x ./scripts/get-ado-projects.sh
-      bash ./scripts/get-ado-projects.sh PratikshaTiwari
-  env:
-    ADO_PAT: $(ADO_PAT)    # Inject secret variable into script environment
-
-
-# ---------------- Archive artifacts ----------------
-- task: ArchiveFiles@2
-  inputs:
-    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
-    includeRootFolder: false
-    archiveType: 'zip'
-    archiveFile: '$(Build.ArtifactStagingDirectory)/mcp.zip'
-    replaceExistingArchive: true
-
-- task: PublishBuildArtifacts@1
-  inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-    ArtifactName: 'drop'
-    publishLocation: 'Container'
+    azureSubscription: 'My-ARM-Service-Connection'
+    appName: 'mcp-container'
+    containers: |
+      $(acrName)/$(imageName):$(imageTag)
