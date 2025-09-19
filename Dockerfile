@@ -3,13 +3,13 @@ FROM node:20
 
 # Install git, ca-certificates, and powershell
 RUN apt-get update && \
-    apt-get install -y wget apt-transport-https software-properties-common jq ca-certificates git && \
+    apt-get install -y wget apt-transport-https software-properties-common jq ca-certificates git  dos2unix && \
     update-ca-certificates && \
     wget -q https://packages.microsoft.com/config/debian/11/packages-microsoft-prod.deb && \
     dpkg -i packages-microsoft-prod.deb && \
     apt-get update && \
-    apt-get install -y powershell git && \
-    git config --global http.sslVerify true
+    apt-get install -y powershell git && 
+#    git config --global http.sslVerify true
 
 # Force PowerShell to use system certs
 ENV DOTNET_SYSTEM_NET_HTTP_USESOCKETSHTTPHANDLER=0
