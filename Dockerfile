@@ -37,4 +37,5 @@ RUN find ./scripts -type f -name "*.sh" -exec dos2unix {} \;
 EXPOSE 80
 
 # Start Node.js MCP server
-CMD ["node", "server.js"]
+#CMD ["node", "server.js"]
+CMD [ "sh", "-c", "PORT=80 node server.js" ]
