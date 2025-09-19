@@ -1,6 +1,3 @@
-FROM node:20-bullseye
-
-# Install PowerShell Core (pwsh)
 # Install PowerShell Core (pwsh) + jq
 FROM node:20-bullseye
 
