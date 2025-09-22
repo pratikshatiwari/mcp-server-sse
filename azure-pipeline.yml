@@ -3,9 +3,9 @@ trigger:
 
 variables:
   acrName: mcpregistrydocker.azurecr.io        # replace with your ACR login server
-  imageName: mcp-server                  # your image repo name in ACR
+  imageName: mcp-server2                # your image repo name in ACR
   imageTag: $(Build.BuildId)             # unique tag per build
-  serviceConnection: mcp   # name of your Azure Resource Manager service connection
+  serviceConnection: pratiksha-azure   # name of your Azure Resource Manager service connection
   containerRegistry: MyACRAdminConnection
   appName: mcp-container                 # your Web App name in Azure
 
@@ -30,3 +30,16 @@ stages:
         tags: |
           $(imageTag)
 
+- stage: Deploy
+  displayName: Deploy to Azure Web App
+  dependsOn: Build
+  jobs:
+  - job: Deploy
+    steps:
+    - task: AzureWebAppContainer@1
+      displayName: Deploy to Web App Container
+      inputs:
+        azureSubscription: $(serviceConnection)   # Azure RM service connection
+        appName: $(appName)
+        containers: |
+          $(acrName)/$(imageName):$(imageTag)
