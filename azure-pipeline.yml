@@ -3,11 +3,11 @@ trigger:
 
 variables:
   acrName: mcpregistrydocker.azurecr.io        # replace with your ACR login server
-  imageName: mcp-server2                # your image repo name in ACR
+  imageName: mcp-server-pratiksha                # your image repo name in ACR
   imageTag: $(Build.BuildId)             # unique tag per build
   serviceConnection: pratiksha-azure   # name of your Azure Resource Manager service connection
   containerRegistry: MyACRAdminConnection
-  appName: mcp-container                 # your Web App name in Azure
+  appName: mcp-container-pratiksha                 # your Web App name in Azure
 
 pool:
   vmImage: ubuntu-latest   # Linux agent (Windows agents cause node image pull errors)
